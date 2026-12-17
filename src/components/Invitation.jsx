@@ -17,17 +17,10 @@ const STAMP_INK = "#800020";
 const PAPER_TILT = -1.4;
 const STAMP_TILT = -11;
 
-/**
- * Filters used by the letter: the torn (deckled) paper edge, and the patchy
- * ink of a rubber stamp.
- */
+/** The patchy ink of a rubber stamp, for the stamp on the letter. */
 const Filters = () => (
   <svg aria-hidden className="absolute h-0 w-0">
     <defs>
-      <filter id="paper-deckle" x="-5%" y="-5%" width="110%" height="110%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="4" seed="2" result="warp" />
-        <feDisplacementMap in="SourceGraphic" in2="warp" scale="12" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
       <filter id="stamp-ink" x="-10%" y="-10%" width="120%" height="120%">
         {/* Speckle: little gaps where the rubber didn't take ink. */}
         <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="11" result="grain" />
@@ -260,8 +253,20 @@ export const Invitation = () => {
         ref={paperRef}
         className="@container relative aspect-[210/297] w-[min(90vw,600px,calc(90svh*210/297))] shrink-0 will-change-transform lg:w-[min(52vw,600px,calc(90svh*210/297))]"
       >
-        {/* The sheet itself (rough edges, no shadow); the words sit above it. */}
-        <div aria-hidden className="vintage-paper absolute inset-0" style={{ filter: "url(#paper-deckle)" }} />
+        {/* The sheet itself: aged paper with torn (deckled) edges, the words
+            sit above it. A picture rather than drawn live: the torn edge is a
+            filter that phones (Safari above all) would redraw on every frame
+            as the letter moves with the scroll. It reaches a little past the
+            box all round, for the edge. */}
+        <img
+          src="/images/invitation/paper.webp"
+          alt=""
+          aria-hidden
+          decoding="async"
+          draggable={false}
+          className="pointer-events-none absolute max-w-none select-none"
+          style={{ left: "-4%", top: "-2.83%", width: "108%", height: "105.65%" }}
+        />
 
         <div
           ref={letterRef}

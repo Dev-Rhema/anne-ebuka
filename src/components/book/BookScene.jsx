@@ -61,6 +61,12 @@ const whenStill = (job) => {
   pump();
 };
 
+// The book is only drawn while something on it moves: until `drawUntil`, after
+// each turn (and on demand otherwise, e.g. when a collage arrives). Sitting
+// still it costs nothing, which leaves the phone free to scroll the page.
+let drawUntil = 0;
+const keepDrawing = (ms) => (drawUntil = Math.max(drawUntil, performance.now() + ms));
+
 // How the pages bend as they turn (after Wawa Sensei's book).
 const INSIDE_CURVE = 0.18;
 const OUTSIDE_CURVE = 0.05;
@@ -164,6 +170,7 @@ const Page = ({ number, spec, page, opened, bookClosed }) => {
   // Collage faces: draw them when near the open spread, free them when not.
   const near = Math.abs(number - page) <= NEAR;
   const gl = useThree((s) => s.gl);
+  const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
     if (!near) return;
     let cancelled = false;
@@ -185,6 +192,7 @@ const Page = ({ number, spec, page, opened, bookClosed }) => {
                 mat.map = tex;
                 mat.needsUpdate = true;
                 loaded.push([slot, tex]);
+                invalidate();
               })
               .catch(() => {})
       );
@@ -197,10 +205,14 @@ const Page = ({ number, spec, page, opened, bookClosed }) => {
         mat.needsUpdate = true;
         tex.dispose();
       });
+      invalidate();
     };
-  }, [near, mesh, spec, gl]);
+  }, [near, mesh, spec, gl, invalidate]);
 
-  useFrame((_, delta) => {
+  useFrame((_, dt) => {
+    // The book draws only while something moves (see keepDrawing), so the first
+    // frame after a pause can report a long gap: cap it, or that frame jumps.
+    const delta = Math.min(dt, 1 / 30);
     if (!group.current) return;
     if (lastOpened.current !== opened) {
       turnedAt.current = performance.now();
@@ -263,12 +275,20 @@ const Page = ({ number, spec, page, opened, bookClosed }) => {
 };
 
 /** The sheets, stepping through one turn at a time toward the requested page. */
-const Book = ({ specs, page, phone }) => {
+const Book = ({ specs, page, phone, active }) => {
   const [shown, setShown] = useState(page);
-  // While pages are turning, new collages wait (see whenStill).
+  const invalidate = useThree((s) => s.invalidate);
+  // While pages are turning, new collages wait (see whenStill), and the book
+  // keeps drawing until the page (and the camera) have settled.
   useEffect(() => {
     stillAt = performance.now() + TURN_MS * 1.3;
-  }, [shown]);
+    keepDrawing(TURN_MS * 3);
+    invalidate();
+  }, [shown, invalidate]);
+  useEffect(() => {
+    if (page !== shown) keepDrawing(TURN_MS * 3);
+    invalidate();
+  }, [page, shown, active, invalidate]);
   useEffect(() => {
     if (shown === page) return;
     const id = setTimeout(
@@ -288,9 +308,14 @@ const Book = ({ specs, page, phone }) => {
   useEffect(() => {
     camera.position.set(0, 0.25 + LOOK_Y, fitDistance(camera, size, !closed, phone));
     camera.lookAt(0, LOOK_Y, 0);
+    invalidate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camera, size]);
-  useFrame((_, delta) => {
+  useFrame((_, dt) => {
+    // The book draws only while something moves (see keepDrawing), so the first
+    // frame after a pause can report a long gap: cap it, or that frame jumps.
+    const delta = Math.min(dt, 1 / 30);
+    if (performance.now() < drawUntil) invalidate();
     const x = shown === 0 ? -PAGE_W / 2 : shown === specs.length ? PAGE_W / 2 : 0;
     slide.current.position.x = MathUtils.damp(slide.current.position.x, x, 4, delta);
     camera.position.z = MathUtils.damp(camera.position.z, fitDistance(camera, size, !closed, phone), 3, delta);
@@ -412,7 +437,8 @@ const Warmup = ({ onReady }) => {
         .then(() => {
           if (cancelled) return;
           onReady();
-          // The one quiet first draw (see frameloop below).
+          // The first draw, and a moment more while the pages settle in.
+          keepDrawing(TURN_MS * 2);
           requestAnimationFrame(() => invalidate());
         });
     });
@@ -433,14 +459,16 @@ export const BookScene = ({ faces, page, active, lite, phone }) => {
   const onWarm = useCallback(() => setWarm(true), []);
   return (
     <Canvas
-      // Nothing is drawn until the shaders are ready. Then, off screen, it
-      // draws once (so the first draw is done early, at a quiet moment) and
-      // waits; on screen it animates.
-      frameloop={!warm ? "never" : active ? "always" : "demand"}
+      // Nothing is drawn until the shaders are ready. Then it draws once (so
+      // the first draw is done early, at a quiet moment), and after that only
+      // while a page turns (see keepDrawing).
+      frameloop={warm ? "demand" : "never"}
       dpr={phone ? [1, 3] : lite ? [1, 1.75] : [1, 2]}
       shadows={!lite}
       camera={{ fov: 32, near: 0.1, far: 50, position: [0, 0, 6] }}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
+      // Phones draw at their full (3x) density, where edge smoothing is wasted
+      // work: it's off there.
+      gl={{ antialias: !phone, powerPreference: "high-performance" }}
       // Pages are turned from the DOM (Album.jsx), so the canvas never takes clicks.
       style={{ pointerEvents: "none" }}
       // Neutral tone mapping keeps the burgundy and the cream true to colour.
@@ -463,7 +491,7 @@ export const BookScene = ({ faces, page, active, lite, phone }) => {
         shadow-camera-far={14}
         shadow-radius={4}
       />
-      <Book specs={specs} page={page} phone={phone} />
+      <Book specs={specs} page={page} phone={phone} active={active} />
       <Warmup onReady={onWarm} />
     </Canvas>
   );

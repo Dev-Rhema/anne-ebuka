@@ -135,7 +135,7 @@ export const Hero = ({ nameRef, logoRef, loading }) => {
   return (
     <section
       ref={sectionRef}
-      className="relative h-dvh max-h-screen w-full overflow-hidden"
+      className="relative h-svh max-h-screen w-full overflow-hidden"
       style={{ background: HERO_BACKDROP }}
     >
       <img

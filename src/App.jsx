@@ -14,6 +14,9 @@ import { Album } from './components/Album'
 import { usePinnedNamesJourney } from './lib/pinnedNames'
 
 gsap.registerPlugin(ScrollTrigger)
+// Phones: don't recalculate every scroll position when the browser's toolbar
+// slides away mid-scroll (that recalculation is a visible hitch).
+ScrollTrigger.config({ ignoreMobileResize: true })
 // ScrollTrigger keeps its own memory of scroll positions; turn that off too.
 ScrollTrigger.clearScrollMemory('manual')
 
