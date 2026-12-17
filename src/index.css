@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+/* Palette from the Anne & Ebuka moodboard (Hephzibah Eko Event) */
+@theme {
+  --color-burgundy: #800020;
+  --color-olive: #556b2f;
+  --color-champagne: #d4af37;
+  --color-ivory: #ede6da;   /* parchment background */
+  --color-cocoa: #5c4321;   /* warm brown headings */
+
+  --font-serif: "Cormorant Garamond", ui-serif, Georgia, serif;
+  /* Ornate italic for accents: "The", "&", "Story" */
+  --font-fancy: "Playfair Display", ui-serif, Georgia, serif;
+  /* Flowing script for "Bride" / "Groom" */
+  --font-script: "Pinyon Script", cursive;
+  /* Old-fashioned handwriting for the invitation letter */
+  --font-hand: "La Belle Aurore", cursive;
+
+  --animate-marquee: marquee 38s linear infinite;
+  @keyframes marquee {
+    to { transform: translateX(-50%); }
+  }
+}
+
+html,
+body {
+  background: var(--color-ivory);
+  color: var(--color-cocoa);
+  /* Never scroll sideways: anything reaching past the screen's edge is cut
+     off there. "clip" (not "hidden") so sticky and pinned parts still work. */
+  overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee { animation: none; }
+}
+
+/* Aged letter paper: one sheet with fine grain, a couple of faint stains and
+   toasted edges. */
+.vintage-paper {
+  background-color: #f1e4c8;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.26 0 0 0 0 0.14 0.45 0 0 0 -0.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(circle at 14% 18%, rgb(160 115 50 / 0.13), transparent 16%),
+    radial-gradient(ellipse 30% 22% at 86% 74%, rgb(150 100 40 / 0.12), transparent 70%),
+    radial-gradient(circle at 70% 12%, rgb(170 125 60 / 0.07), transparent 10%),
+    radial-gradient(ellipse at center, transparent 52%, rgb(125 85 35 / 0.32) 100%),
+    linear-gradient(160deg, #f5ead2, #eadab8);
+}
+
+/* The invitation's handwriting is split into lines to "write" them in. The
+   paragraph indent must not leak into the pieces SplitText wraps words and lines
+   in (each would inherit it and push the text across); only a paragraph's first
+   line keeps it. */
+[data-write] * {
+  text-indent: 0;
+}
+.indent-first {
+  text-indent: 2.2em;
+}
+.indent-first > .write-line:first-child {
+  text-indent: 2.2em;
+}
+
+/* The bar under a venue photo, filling up until the next photo. */
+@keyframes venue-progress {
+  from { width: 0%; }
+  to { width: 100%; }
+}
