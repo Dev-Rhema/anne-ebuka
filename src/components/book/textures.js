@@ -273,10 +273,21 @@ export const loadCollagePage = async (srcs, layout, spineOnLeft) => {
   layout.slots.forEach(([fx, fy, fw, fh, rot = 0], i) => {
     const img = imgs[i];
     if (!img) return;
-    const x = fx * W;
-    const y = fy * H;
-    const w = fw * W;
-    const h = fh * H;
+    let x = fx * W;
+    let y = fy * H;
+    let w = fw * W;
+    let h = fh * H;
+    if (layout.fit) {
+      // Shrink the box to the photo's shape (plus its border), centred.
+      const pad0 = layout.frame === "border" ? 7 * k : 0;
+      const r = img.naturalWidth / img.naturalHeight;
+      const fitW = Math.min(w, (h - pad0 * 2) * r + pad0 * 2);
+      const fitH = (fitW - pad0 * 2) / r + pad0 * 2;
+      x += (w - fitW) / 2;
+      y += (h - fitH) / 2;
+      w = fitW;
+      h = fitH;
+    }
     ctx.save();
     ctx.translate(x + w / 2, y + h / 2);
     ctx.rotate((rot * Math.PI) / 180);

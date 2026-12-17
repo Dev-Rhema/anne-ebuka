@@ -27,14 +27,15 @@ const Arrow = ({ flip }) => (
 export const Album = ({ nameRef, settled }) => {
   const sectionRef = useRef(null);
   const stageRef = useRef(null);
-  const faces = useMemo(() => planPages(BOOK_PHOTOS), []);
+  const [phone] = useState(() => window.matchMedia("(max-width: 767px)").matches);
+  // On phones each photo gets a page of its own, so it's big enough to see.
+  const faces = useMemo(() => planPages(BOOK_PHOTOS, phone), [phone]);
   // Sheets: the cover, the collage sheets (two faces each), the back cover.
   const sheets = Math.ceil(faces.length / 2) + 2;
   const [page, setPage] = useState(0);
   const [near, setNear] = useState(false); // start loading the book
   const [onScreen, setOnScreen] = useState(false); // keep it rendering
   const [lite] = useState(() => window.matchMedia("(max-width: 767px), (pointer: coarse)").matches);
-  const [phone] = useState(() => window.matchMedia("(max-width: 767px)").matches);
 
   const go = (d) => setPage((p) => Math.min(sheets, Math.max(0, p + d)));
 

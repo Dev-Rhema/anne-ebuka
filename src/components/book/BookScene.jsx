@@ -28,8 +28,10 @@ const PAGE_W = 1.28;
 const PAGE_H = 1.71;
 const PAGE_D = 0.002;
 const GAP = 0.003; // space between sheets in the stack
-// The book lies back at this angle (radians), as if resting on a table.
+// The book lies back at this angle (radians), as if resting on a table. On
+// phones it stands up nearer to facing the screen, so the photos read bigger.
 const TILT = -0.55;
+const PHONE_TILT = -0.22;
 // How far below the book the "table" catching its shadow sits.
 const TABLE_Z = -0.08;
 // The camera aims this far above the book's centre, so the book sits low in
@@ -295,7 +297,7 @@ const Book = ({ specs, page, phone }) => {
   });
 
   return (
-    <group rotation-x={TILT}>
+    <group rotation-x={phone ? PHONE_TILT : TILT}>
       {/* The surface the book rests on: invisible, it only catches the shadows. */}
       <mesh position-z={TABLE_Z} receiveShadow>
         <planeGeometry args={[12, 12]} />
@@ -435,7 +437,7 @@ export const BookScene = ({ faces, page, active, lite, phone }) => {
       // draws once (so the first draw is done early, at a quiet moment) and
       // waits; on screen it animates.
       frameloop={!warm ? "never" : active ? "always" : "demand"}
-      dpr={phone ? [1, 2] : lite ? [1, 1.75] : [1, 2]}
+      dpr={phone ? [1, 3] : lite ? [1, 1.75] : [1, 2]}
       shadows={!lite}
       camera={{ fov: 32, near: 0.1, far: 50, position: [0, 0, 6] }}
       gl={{ antialias: true, powerPreference: "high-performance" }}

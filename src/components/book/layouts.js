@@ -62,7 +62,15 @@ const FOR_COUNT = { 1: "hero", 2: "stack", 3: "bigTwo", 4: "grid" };
  * Lay the photos out over pages: returns one entry per page side,
  * { photos: [src...], layout }, in reading order.
  */
-export const planPages = (photos) => {
+// Phones: one photo to a page, as big as the page allows. `fit` sizes the
+// print to the photo's own shape (so nothing is cropped), within this box.
+const SINGLES = [
+  { frame: "border", fit: true, slots: [[0.07, 0.06, 0.86, 0.88]] },
+  { frame: "corners", fit: true, slots: [[0.08, 0.07, 0.84, 0.86]] },
+];
+
+export const planPages = (photos, phone = false) => {
+  if (phone) return photos.map((src, i) => ({ photos: [src], layout: SINGLES[i % SINGLES.length] }));
   const faces = [];
   let i = 0;
   let k = 0;
