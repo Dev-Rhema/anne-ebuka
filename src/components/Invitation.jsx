@@ -175,9 +175,9 @@ export const Invitation = () => {
           // Negative insets leave room for loops above and below the line.
           .to(split.lines, {
             clipPath: "inset(-60% -4% -60% -4%)",
-            duration: 0.95,
+            duration: 0.475,
             ease: "power1.inOut",
-            stagger: 0.42,
+            stagger: 0.21,
           })
           .fromTo(
             stamp,
