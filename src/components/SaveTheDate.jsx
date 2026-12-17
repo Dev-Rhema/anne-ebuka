@@ -139,8 +139,10 @@ export const SaveTheDate = () => {
         <ArchFrame className="absolute inset-0 h-full w-full" />
         <img
           data-roses
-          src="/images/save-the-date/roses.png"
+          src="/images/save-the-date/roses.webp"
           alt=""
+          loading="lazy"
+          decoding="async"
           className="pointer-events-none absolute h-auto max-w-none"
           style={ROSES_BOX}
         />

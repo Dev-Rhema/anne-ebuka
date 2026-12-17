@@ -171,7 +171,7 @@ export const AsoEbi = () => {
                 className={`absolute overflow-hidden shadow-[0_24px_50px_-24px_rgb(42_31_23/0.55)] ${FRAMES[i]}`}
               >
                 <div className="absolute inset-0 will-change-transform" style={img.src ? undefined : FABRICS[img.fabric]}>
-                  {img.src && <img src={img.src} alt={img.alt} className="h-full w-full object-cover" />}
+                  {img.src && <img src={img.src} alt={img.alt} loading="lazy" decoding="async" className="h-full w-full object-cover" />}
                 </div>
               </figure>
             ))}

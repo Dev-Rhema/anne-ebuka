@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Bone,
@@ -141,6 +141,7 @@ const Page = ({ number, spec, page, opened, bookClosed }) => {
 
   // Collage faces: draw them when near the open spread, free them when not.
   const near = Math.abs(number - page) <= NEAR;
+  const gl = useThree((s) => s.gl);
   useEffect(() => {
     if (!near) return;
     let cancelled = false;
@@ -153,6 +154,8 @@ const Page = ({ number, spec, page, opened, bookClosed }) => {
       loadCollagePage(face.photos, face.layout, spineOnLeft)
         .then((tex) => {
           if (cancelled) return tex.dispose();
+          // Send it to the GPU now, rather than in the middle of a frame.
+          gl.initTexture(tex);
           const mat = mesh.material[slot];
           mat.map = tex;
           mat.needsUpdate = true;
@@ -169,7 +172,7 @@ const Page = ({ number, spec, page, opened, bookClosed }) => {
         tex.dispose();
       });
     };
-  }, [near, mesh, spec]);
+  }, [near, mesh, spec, gl]);
 
   useFrame((_, delta) => {
     if (!group.current) return;
@@ -361,13 +364,44 @@ const useSpecs = (faces) =>
     return sheets;
   }, [faces]);
 
+/**
+ * Compiles the book's shaders in the background before its first draw. On
+ * some graphics chips compiling them is slow, and done during a draw it held
+ * up the GPU (and so the whole page) for a second or more.
+ */
+const Warmup = ({ onReady }) => {
+  const { gl, scene, camera, invalidate } = useThree();
+  useEffect(() => {
+    let cancelled = false;
+    // A frame later, so every sheet and the studio lighting are in the scene.
+    const id = requestAnimationFrame(() => {
+      gl.compileAsync(scene, camera)
+        .catch(() => {})
+        .then(() => {
+          if (cancelled) return;
+          onReady();
+          // The one quiet first draw (see frameloop below).
+          requestAnimationFrame(() => invalidate());
+        });
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(id);
+    };
+  }, [gl, scene, camera, invalidate, onReady]);
+  return null;
+};
+
 export const BookScene = ({ faces, page, active, lite }) => {
   const specs = useSpecs(faces);
+  const [warm, setWarm] = useState(false);
+  const onWarm = useCallback(() => setWarm(true), []);
   return (
     <Canvas
-      // Off screen it draws only once, when it's set up (so the costly first
-      // draw is done early), then waits; on screen it animates.
-      frameloop={active ? "always" : "demand"}
+      // Nothing is drawn until the shaders are ready. Then, off screen, it
+      // draws once (so the first draw is done early, at a quiet moment) and
+      // waits; on screen it animates.
+      frameloop={!warm ? "never" : active ? "always" : "demand"}
       dpr={lite ? [1, 1.25] : [1, 1.75]}
       shadows={!lite}
       camera={{ fov: 32, near: 0.1, far: 50, position: [0, 0, 6] }}
@@ -395,6 +429,7 @@ export const BookScene = ({ faces, page, active, lite }) => {
         shadow-radius={4}
       />
       <Book specs={specs} page={page} />
+      <Warmup onReady={onWarm} />
     </Canvas>
   );
 };

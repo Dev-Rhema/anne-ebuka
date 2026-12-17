@@ -43,6 +43,7 @@ const VenuePhotos = ({ images }) => {
               key={src}
               src={src}
               alt={alt}
+              decoding="async"
               aria-hidden={i !== shown}
               className={`absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-[1400ms] ease-out motion-reduce:transition-none ${
                 i === shown ? "scale-100 opacity-100" : "scale-[1.06] opacity-0"
@@ -195,6 +196,8 @@ export const Venue = () => {
           src={VENUE.background}
           alt=""
           aria-hidden
+          loading="lazy"
+          decoding="async"
           className="absolute inset-0 -z-10 h-full w-full object-cover"
           style={{ opacity: VENUE.backgroundOpacity, objectPosition: "50% 30%" }}
         />

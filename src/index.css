@@ -15,11 +15,6 @@
   --font-script: "Pinyon Script", cursive;
   /* Old-fashioned handwriting for the invitation letter */
   --font-hand: "La Belle Aurore", cursive;
-
-  --animate-marquee: marquee 38s linear infinite;
-  @keyframes marquee {
-    to { transform: translateX(-50%); }
-  }
 }
 
 html,
@@ -29,10 +24,6 @@ body {
   /* Never scroll sideways: anything reaching past the screen's edge is cut
      off there. "clip" (not "hidden") so sticky and pinned parts still work. */
   overflow-x: clip;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-marquee { animation: none; }
 }
 
 /* Aged letter paper: one sheet with fine grain, a couple of faint stains and
