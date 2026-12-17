@@ -35,7 +35,7 @@ const VenuePhotos = ({ images }) => {
   const [shown, setShown] = useState(0);
   const next = () => setShown((i) => (i + 1) % images.length);
   return (
-    <div className="flex h-[36%] shrink-0 flex-col px-[7%] pb-[3%] pt-[6%] md:absolute md:inset-y-[9%] md:right-[5%] md:h-auto md:w-[42%] md:p-0">
+    <div className="flex min-h-[72px] flex-1 flex-col px-[7%] pb-[2.5%] pt-[5%] md:absolute md:flex-none md:inset-y-[9%] md:right-[5%] md:h-auto md:w-[42%] md:p-0">
       <div className="relative flex-1 overflow-hidden shadow-[0_18px_40px_-22px_rgb(42_31_23/0.6)]">
         <div data-photo className="absolute inset-0 will-change-transform">
           {images.map(({ src, alt }, i) => (
@@ -53,7 +53,7 @@ const VenuePhotos = ({ images }) => {
         </div>
       </div>
       {images.length > 1 && (
-        <div className="mt-[10px] flex gap-[6px] md:mt-[14px]" aria-hidden>
+        <div className="mt-[8px] flex gap-[6px] md:mt-[14px]" aria-hidden>
           {images.map(({ src }, i) => (
             <span key={src} className="relative h-[2px] flex-1 overflow-hidden bg-cocoa/15">
               {i < shown && <span className="absolute inset-0 bg-burgundy" />}
@@ -86,11 +86,11 @@ const VenueCard = ({ place }) => (
     {place.images?.length > 0 && <VenuePhotos images={place.images} />}
 
     {/* The details. */}
-    <div className="relative z-10 flex flex-1 flex-col justify-center px-[7%] pb-[6%] font-serif text-[#2a1f17] md:w-[52%] md:flex-none md:py-[5%] md:pl-[5.5%] md:pr-[3%]">
-      <h3 className="text-[clamp(1.9rem,3.6vw,3.6rem)] font-medium uppercase leading-[0.95] tracking-[0.04em] text-cocoa">
+    <div className="relative z-10 flex shrink-0 flex-col justify-center px-[7%] pb-[5%] pt-[1%] font-serif text-[#2a1f17] md:w-[52%] md:flex-none md:py-[5%] md:pl-[5.5%] md:pr-[3%]">
+      <h3 className="text-[clamp(1.45rem,3.6vw,3.6rem)] font-medium uppercase leading-[0.95] tracking-[0.04em] text-cocoa">
         {place.name}
       </h3>
-      <address className="mt-[0.9em] text-[clamp(0.85rem,1.1vw,1.05rem)] uppercase not-italic leading-snug tracking-[0.14em]">
+      <address className="mt-[0.6em] text-[clamp(0.78rem,1.1vw,1.05rem)] md:mt-[0.9em] uppercase not-italic leading-snug tracking-[0.14em]">
         {place.address.map((line) => (
           <span key={line} className="block">
             {line}
@@ -98,23 +98,23 @@ const VenueCard = ({ place }) => (
         ))}
       </address>
 
-      <svg viewBox="0 0 240 2" aria-hidden className="mt-[1.4em] w-[min(46%,200px)]">
+      <svg viewBox="0 0 240 2" aria-hidden className="mt-[0.9em] w-[min(46%,200px)] md:mt-[1.4em]">
         <path d="M0 1 H 240" stroke={GOLD} strokeWidth="1.4" />
       </svg>
 
-      <p className="mt-[1.1em] text-[0.68rem] font-bold uppercase tracking-[0.26em] text-cocoa md:text-[0.72rem]">
+      <p className="mt-[0.8em] text-[0.64rem] font-bold uppercase tracking-[0.26em] text-cocoa md:mt-[1.1em] md:text-[0.72rem]">
         Directions
       </p>
-      <p className="mt-[0.35em] max-w-[34em] text-[clamp(0.95rem,1.2vw,1.15rem)] leading-[1.5] text-[#2a1f17]/85">
+      <p className="mt-[0.3em] max-w-[34em] text-[clamp(0.88rem,1.2vw,1.15rem)] leading-[1.42] text-[#2a1f17]/85 md:leading-[1.5]">
         {place.directions}
       </p>
 
-      <p className="mt-[1em] text-[0.68rem] font-bold uppercase tracking-[0.26em] text-cocoa md:text-[0.72rem]">
+      <p className="mt-[0.7em] text-[0.64rem] font-bold uppercase tracking-[0.26em] text-cocoa md:mt-[1em] md:text-[0.72rem]">
         Call
       </p>
       <a
         href={`tel:${place.phone.replace(/[^\d+]/g, "")}`}
-        className="relative mt-[0.2em] w-fit pb-[0.8em] text-[clamp(1rem,1.3vw,1.25rem)] tracking-[0.06em] transition-colors hover:text-burgundy"
+        className="relative mt-[0.15em] w-fit pb-[0.7em] text-[clamp(0.95rem,1.3vw,1.25rem)] tracking-[0.06em] transition-colors hover:text-burgundy"
       >
         {place.phone}
         <Flourish weight={1.3} className="absolute -left-[2%] top-[52%] w-[85%] text-[#aa8040]" />
@@ -124,7 +124,7 @@ const VenueCard = ({ place }) => (
         href={mapUrl(place)}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-[1.6em] inline-flex w-fit items-center gap-[0.7em] rounded-full border border-burgundy px-[1.5em] py-[0.8em] text-[0.72rem] font-bold uppercase tracking-[0.2em] text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory focus-visible:bg-burgundy focus-visible:text-ivory focus-visible:outline-none md:text-[0.8rem]"
+        className="mt-[1em] inline-flex w-fit items-center gap-[0.7em] rounded-full border border-burgundy px-[1.4em] py-[0.75em] text-[0.68rem] md:mt-[1.6em] md:px-[1.5em] md:py-[0.8em] font-bold uppercase tracking-[0.2em] text-burgundy transition-colors duration-300 hover:bg-burgundy hover:text-ivory focus-visible:bg-burgundy focus-visible:text-ivory focus-visible:outline-none md:text-[0.8rem]"
       >
         <PinIcon />
         Locate on map
@@ -189,7 +189,7 @@ export const Venue = () => {
     <section ref={sectionRef} aria-label="Venue" className="relative bg-ivory">
       <div
         ref={stageRef}
-        className="relative isolate flex h-svh flex-col overflow-hidden px-[5vw] pb-[5vh] pt-[14vh] md:px-0 md:pb-[7vh] md:pt-[9vh]"
+        className="relative isolate flex h-svh flex-col overflow-hidden px-[5vw] pb-[4svh] pt-[9svh] md:px-0 md:pb-[7vh] md:pt-[9vh]"
       >
         {/* Anne and Ebuka, faded into the parchment behind everything. */}
         <img
@@ -204,14 +204,14 @@ export const Venue = () => {
         <header className="mx-auto w-full text-center md:w-[min(74vw,1200px)] md:text-left">
           <h2
             data-head
-            className="font-serif text-[clamp(2.8rem,6vw,6rem)] font-medium uppercase leading-[0.95] tracking-[0.1em] text-cocoa"
+            className="font-serif text-[clamp(2.4rem,6vw,6rem)] font-medium uppercase leading-[0.95] tracking-[0.1em] text-cocoa"
           >
             {VENUE.title}
           </h2>
         </header>
 
         {/* The cards, stacked in one frame; later cards sit on top. */}
-        <div data-deck className="relative mx-auto mt-[3.5vh] w-full flex-1 md:w-[min(74vw,1200px)]">
+        <div data-deck className="relative mx-auto mt-[2.5svh] w-full flex-1 md:mt-[3.5vh] md:w-[min(74vw,1200px)]">
           <div className="absolute inset-0 overflow-hidden">
             {places.map((place) => (
               <VenueCard key={place.kind} place={place} />
