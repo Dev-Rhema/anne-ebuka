@@ -11,7 +11,17 @@ export const TEX_H = 1024;
 const PAPER = "#d9c6a0";
 
 let anisotropy = 4;
-export const setAnisotropy = (n) => (anisotropy = Math.min(8, n || 1));
+export const setAnisotropy = (n) => (anisotropy = Math.min(16, n || 1));
+
+// Album pages are drawn at `pageScale` × TEX_W/TEX_H. Big screens get twice the
+// detail (and the larger copies of the photos), so the prints stay crisp on a
+// retina laptop; phones and tablets keep the lighter version.
+let pageScale = 1;
+let photoSrc = (src) => src;
+export const setPageDetail = (high) => {
+  pageScale = high ? 2 : 1;
+  photoSrc = high ? (src) => src.replace("/images/book/", "/images/photos/") : (src) => src;
+};
 
 const canvas = (w = TEX_W, h = TEX_H) => Object.assign(document.createElement("canvas"), { width: w, height: h });
 const toTexture = (c, color = true) => {
@@ -220,8 +230,9 @@ const drawCover = (ctx, img, x, y, w, h) => {
 };
 
 // Little gold photo corners, as in an old album.
-const corners = (ctx, x, y, w, h) => {
+const corners = (ctx, x, y, w, h, k) => {
   const s = Math.min(w, h) * 0.13;
+  const o = 4 * k;
   ctx.fillStyle = "#b8904a";
   [
     [x, y, 1, 1],
@@ -230,9 +241,9 @@ const corners = (ctx, x, y, w, h) => {
     [x + w, y + h, -1, -1],
   ].forEach(([cx, cy, dx, dy]) => {
     ctx.beginPath();
-    ctx.moveTo(cx - dx * 4, cy - dy * 4);
-    ctx.lineTo(cx + dx * s, cy - dy * 4);
-    ctx.lineTo(cx - dx * 4, cy + dy * s);
+    ctx.moveTo(cx - dx * o, cy - dy * o);
+    ctx.lineTo(cx + dx * s, cy - dy * o);
+    ctx.lineTo(cx - dx * o, cy + dy * s);
     ctx.closePath();
     ctx.fill();
   });
@@ -244,44 +255,48 @@ const corners = (ctx, x, y, w, h) => {
  * print border) or "polaroid" (a thick white frame, tilted). Resolves to a texture.
  */
 export const loadCollagePage = async (srcs, layout, spineOnLeft) => {
-  const imgs = await Promise.all(srcs.map(loadImage));
+  const imgs = await Promise.all(srcs.map((src) => loadImage(photoSrc(src))));
+  const k = pageScale;
+  const W = TEX_W * k;
+  const H = TEX_H * k;
 
-  const c = canvas();
+  const c = canvas(W, H);
   const ctx = c.getContext("2d");
+  ctx.imageSmoothingQuality = "high";
   ctx.fillStyle = PAPER;
-  ctx.fillRect(0, 0, TEX_W, TEX_H);
+  ctx.fillRect(0, 0, W, H);
   ctx.globalAlpha = 0.05;
   ctx.fillStyle = grain(ctx);
-  ctx.fillRect(0, 0, TEX_W, TEX_H);
+  ctx.fillRect(0, 0, W, H);
   ctx.globalAlpha = 1;
 
   layout.slots.forEach(([fx, fy, fw, fh, rot = 0], i) => {
     const img = imgs[i];
     if (!img) return;
-    const x = fx * TEX_W;
-    const y = fy * TEX_H;
-    const w = fw * TEX_W;
-    const h = fh * TEX_H;
+    const x = fx * W;
+    const y = fy * H;
+    const w = fw * W;
+    const h = fh * H;
     ctx.save();
     ctx.translate(x + w / 2, y + h / 2);
     ctx.rotate((rot * Math.PI) / 180);
     ctx.translate(-w / 2, -h / 2);
 
     // The print (or polaroid) and its shadow on the page.
-    const pad = layout.frame === "polaroid" ? w * 0.05 : layout.frame === "border" ? 7 : 0;
+    const pad = layout.frame === "polaroid" ? w * 0.05 : layout.frame === "border" ? 7 * k : 0;
     const padBottom = layout.frame === "polaroid" ? w * 0.16 : pad;
     ctx.save();
     ctx.shadowColor = "rgba(40, 25, 10, 0.35)";
-    ctx.shadowBlur = 14;
-    ctx.shadowOffsetY = 5;
+    ctx.shadowBlur = 14 * k;
+    ctx.shadowOffsetY = 5 * k;
     ctx.fillStyle = "#fbf8f2";
     ctx.fillRect(0, 0, w, h);
     ctx.restore();
     drawCover(ctx, img, pad, pad, w - pad * 2, h - pad - padBottom);
-    if (layout.frame === "corners") corners(ctx, 0, 0, w, h);
+    if (layout.frame === "corners") corners(ctx, 0, 0, w, h, k);
     ctx.restore();
   });
 
-  spineShade(ctx, TEX_W, TEX_H, spineOnLeft);
+  spineShade(ctx, W, H, spineOnLeft);
   return toTexture(c);
 };

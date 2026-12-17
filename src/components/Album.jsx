@@ -34,6 +34,7 @@ export const Album = ({ nameRef, settled }) => {
   const [near, setNear] = useState(false); // start loading the book
   const [onScreen, setOnScreen] = useState(false); // keep it rendering
   const [lite] = useState(() => window.matchMedia("(max-width: 767px), (pointer: coarse)").matches);
+  const [phone] = useState(() => window.matchMedia("(max-width: 767px)").matches);
 
   const go = (d) => setPage((p) => Math.min(sheets, Math.max(0, p + d)));
 
@@ -123,7 +124,7 @@ export const Album = ({ nameRef, settled }) => {
           aria-hidden
           onPointerDown={onPointerDown}
           onPointerUp={onPointerUp}
-          className="relative mt-[4vh] h-[min(52svh,480px)] w-full cursor-pointer touch-pan-y select-none md:h-[min(76svh,760px)]"
+          className="relative mt-[4vh] h-[min(44svh,420px)] cursor-pointer touch-pan-y select-none max-md:-mx-[5vw] md:h-[min(76svh,760px)] md:w-full"
         >
           {near && (
             // Larger than the box (see OVERSCAN in BookScene) so pages lifting
@@ -131,7 +132,7 @@ export const Album = ({ nameRef, settled }) => {
             // and the buttons below.
             <div className="pointer-events-none absolute -inset-x-[12%] -inset-y-[45%] z-10">
               <Suspense fallback={null}>
-                <BookScene faces={faces} page={page} active={onScreen} lite={lite} />
+                <BookScene faces={faces} page={page} active={onScreen} lite={lite} phone={phone} />
               </Suspense>
             </div>
           )}

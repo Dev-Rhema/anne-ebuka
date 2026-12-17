@@ -2,7 +2,7 @@ import { useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { nameGeometry, SPLIT_OPACITY } from "../lib/pinnedNames";
+import { nameGeometry, PHONE, SPLIT_OPACITY } from "../lib/pinnedNames";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -38,8 +38,14 @@ export const Finale = ({ nameRef }) => {
         })
         .fromTo(left, { x: leftX, y: splitY(left), scale: splitScale }, { ...from, x: 0, y: centreY, scale: 1 }, 0)
         .fromTo(right, { x: rightX, y: splitY(right), scale: splitScale }, { ...from, x: 0, y: centreY, scale: 1 }, 0)
-        // Phones: the names were hidden down the page; they fade back in here.
-        .fromTo([left, right], { opacity: SPLIT_OPACITY }, { immediateRender: false, opacity: 1, duration: 0.5, ease: "power1.out" }, 0)
+        // Phones: the names were hidden down the page; they fade back in here,
+        // once the album has scrolled up out of their way.
+        .fromTo(
+          [left, right],
+          { opacity: SPLIT_OPACITY },
+          { immediateRender: false, opacity: 1, duration: PHONE() ? 0.3 : 0.4, ease: "power1.out" },
+          PHONE() ? 0.65 : 0
+        )
         .fromTo(
           fades,
           { opacity: 0, y: () => centreY() + fontSize() * 0.3 },

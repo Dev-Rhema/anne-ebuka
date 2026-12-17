@@ -70,8 +70,9 @@ export const PROFILE_IMAGES = {
 };
 
 // The photo album (the 3D book): small copies made for it in public/images/book
-// (1024px long edge). Two photos per sheet, front then back, in this order.
-// To add one, put a copy in that folder and list it here.
+// (1024px long edge), used on phones and tablets; larger screens use the copy
+// of the same name in public/images/photos. Two photos per sheet, front then
+// back, in this order. To add one, put a copy in both folders and list it here.
 const book = (name) => `/images/book/${name}.jpg`;
 export const BOOK_PHOTOS = [
   "6J4A9872", "6J4A0323", "6J4A0305", "6J4A0324", "6J4A0370", "6J4A0377",

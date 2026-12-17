@@ -15,14 +15,14 @@ import {
   Vector3,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { loadCollagePage, makeBlankPage, makeCover, makeEndpaper, setAnisotropy } from "./textures";
+import { loadCollagePage, makeBlankPage, makeCover, makeEndpaper, setAnisotropy, setPageDetail } from "./textures";
 
 // The 3D photo album. Loaded only when its section comes near (see Album.jsx).
 //
 // Kept light for many photos: every page shares one geometry; a page's
 // collage is drawn (and its photos fetched) only when it is within a couple of
 // turns of the open spread, and freed again once it's further away; it renders
-// only while on screen; and phones get a lower pixel ratio and no shadows.
+// only while on screen; and phones and tablets go without shadows.
 
 const PAGE_W = 1.28;
 const PAGE_H = 1.71;
@@ -38,6 +38,26 @@ const LOOK_Y = 0.2;
 const SEGMENTS = 30;
 // Which faces get their collage drawn: within this many turns of the open spread.
 const NEAR = 2;
+
+// Drawing a collage and sending it to the GPU can cost a frame or two, so it
+// waits until the book is still (no page turning), then goes one page at a time.
+let stillAt = 0;
+const jobs = [];
+let busy = false;
+const pump = () => {
+  if (busy || !jobs.length) return;
+  const wait = stillAt - performance.now();
+  if (wait > 0) return void setTimeout(pump, wait);
+  busy = true;
+  jobs.shift()().finally(() => {
+    busy = false;
+    requestAnimationFrame(() => setTimeout(pump, 0));
+  });
+};
+const whenStill = (job) => {
+  jobs.push(job);
+  pump();
+};
 
 // How the pages bend as they turn (after Wawa Sensei's book).
 const INSIDE_CURVE = 0.18;
@@ -151,17 +171,21 @@ const Page = ({ number, spec, page, opened, bookClosed }) => {
       [5, spec.backFace, false],
     ].forEach(([slot, face, spineOnLeft]) => {
       if (!face) return;
-      loadCollagePage(face.photos, face.layout, spineOnLeft)
-        .then((tex) => {
-          if (cancelled) return tex.dispose();
-          // Send it to the GPU now, rather than in the middle of a frame.
-          gl.initTexture(tex);
-          const mat = mesh.material[slot];
-          mat.map = tex;
-          mat.needsUpdate = true;
-          loaded.push([slot, tex]);
-        })
-        .catch(() => {});
+      whenStill(() =>
+        cancelled
+          ? Promise.resolve()
+          : loadCollagePage(face.photos, face.layout, spineOnLeft)
+              .then((tex) => {
+                if (cancelled) return tex.dispose();
+                // Send it to the GPU now, rather than in the middle of a frame.
+                gl.initTexture(tex);
+                const mat = mesh.material[slot];
+                mat.map = tex;
+                mat.needsUpdate = true;
+                loaded.push([slot, tex]);
+              })
+              .catch(() => {})
+      );
     });
     return () => {
       cancelled = true;
@@ -237,8 +261,12 @@ const Page = ({ number, spec, page, opened, bookClosed }) => {
 };
 
 /** The sheets, stepping through one turn at a time toward the requested page. */
-const Book = ({ specs, page }) => {
+const Book = ({ specs, page, phone }) => {
   const [shown, setShown] = useState(page);
+  // While pages are turning, new collages wait (see whenStill).
+  useEffect(() => {
+    stillAt = performance.now() + TURN_MS * 1.3;
+  }, [shown]);
   useEffect(() => {
     if (shown === page) return;
     const id = setTimeout(
@@ -256,14 +284,14 @@ const Book = ({ specs, page }) => {
   const closed = shown === 0 || shown === specs.length;
   // Start already framed, without a glide in.
   useEffect(() => {
-    camera.position.set(0, 0.25 + LOOK_Y, fitDistance(camera, size, !closed));
+    camera.position.set(0, 0.25 + LOOK_Y, fitDistance(camera, size, !closed, phone));
     camera.lookAt(0, LOOK_Y, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camera, size]);
   useFrame((_, delta) => {
     const x = shown === 0 ? -PAGE_W / 2 : shown === specs.length ? PAGE_W / 2 : 0;
     slide.current.position.x = MathUtils.damp(slide.current.position.x, x, 4, delta);
-    camera.position.z = MathUtils.damp(camera.position.z, fitDistance(camera, size, !closed), 3, delta);
+    camera.position.z = MathUtils.damp(camera.position.z, fitDistance(camera, size, !closed, phone), 3, delta);
   });
 
   return (
@@ -320,14 +348,16 @@ const Studio = () => {
 export const OVERSCAN_X = 0.12;
 export const OVERSCAN_Y = 0.45;
 
-const fitDistance = (camera, size, open) => {
+const fitDistance = (camera, size, open, phone) => {
   // Fit the book to the box, not the whole (larger) canvas.
   const boxW = size.width / (1 + 2 * OVERSCAN_X);
   const boxH = size.height / (1 + 2 * OVERSCAN_Y);
   // The book leans back, so it looks a little shorter than it is; the extra is
   // headroom above it for a page standing up mid-turn (see LOOK_Y).
   const needH = PAGE_H * 1.22;
-  const needW = PAGE_W * (open ? 2.2 : 1.35);
+  // On phones the open book fills the screen's width. (It leans back, so its
+  // near edge looks wider than it is: this leaves just a hair to spare there.)
+  const needW = PAGE_W * (open ? (phone ? 1.84 : 2.2) : 1.35);
   const boxVisibleH = Math.max(needH, needW / (boxW / boxH));
   const visibleH = boxVisibleH * (1 + 2 * OVERSCAN_Y);
   return visibleH / (2 * Math.tan(MathUtils.degToRad(camera.fov / 2)));
@@ -392,7 +422,10 @@ const Warmup = ({ onReady }) => {
   return null;
 };
 
-export const BookScene = ({ faces, page, active, lite }) => {
+export const BookScene = ({ faces, page, active, lite, phone }) => {
+  // Set before any page is drawn: full detail unless this is a phone, where
+  // the book (and so each page) is too small on screen to need it.
+  useState(() => setPageDetail(!phone));
   const specs = useSpecs(faces);
   const [warm, setWarm] = useState(false);
   const onWarm = useCallback(() => setWarm(true), []);
@@ -402,7 +435,7 @@ export const BookScene = ({ faces, page, active, lite }) => {
       // draws once (so the first draw is done early, at a quiet moment) and
       // waits; on screen it animates.
       frameloop={!warm ? "never" : active ? "always" : "demand"}
-      dpr={lite ? [1, 1.25] : [1, 1.75]}
+      dpr={phone ? [1, 2] : lite ? [1, 1.75] : [1, 2]}
       shadows={!lite}
       camera={{ fov: 32, near: 0.1, far: 50, position: [0, 0, 6] }}
       gl={{ antialias: true, powerPreference: "high-performance" }}
@@ -428,7 +461,7 @@ export const BookScene = ({ faces, page, active, lite }) => {
         shadow-camera-far={14}
         shadow-radius={4}
       />
-      <Book specs={specs} page={page} />
+      <Book specs={specs} page={page} phone={phone} />
       <Warmup onReady={onWarm} />
     </Canvas>
   );
