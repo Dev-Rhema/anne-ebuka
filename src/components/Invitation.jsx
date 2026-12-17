@@ -182,8 +182,8 @@ export const Invitation = () => {
           .fromTo(
             stamp,
             { scale: 2.4, opacity: 0, rotate: STAMP_TILT - 18 },
-            { scale: 1, opacity: 0.92, rotate: STAMP_TILT, duration: 0.32, ease: "power4.in" },
-            "+=0.35"
+            { scale: 1, opacity: 0.92, rotate: STAMP_TILT, duration: 0.2, ease: "power4.in" },
+            "+=0.12"
           )
           // The thump: the paper gives a little, the stamp settles.
           .to(paper, { y: 4, duration: 0.08, yoyo: true, repeat: 1, ease: "power1.out" })
